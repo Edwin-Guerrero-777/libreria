@@ -1,5 +1,6 @@
 import datetime
 
+from allauth.socialaccount.models import SocialApp
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import resolve, reverse
@@ -162,3 +163,58 @@ class PruebasSesion(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertTemplateUsed(respuesta, "_base.html")
         self.assertContains(respuesta, "form-control")
+
+
+class PruebasRedesSociales(TestCase):
+    proveedores = ["discord", "github", "gitlab", "google"]
+
+    def test_sin_aplicaciones_no_hay_botones(self):
+        respuesta = self.client.get(reverse("account_login"))
+        self.assertNotContains(respuesta, "Continuar con")
+
+    def test_botones_de_proveedores(self):
+        for proveedor in self.proveedores:
+            SocialApp.objects.create(
+                provider=proveedor,
+                name=proveedor,
+                client_id="id-de-prueba",
+                secret="secreto-de-prueba",
+            )
+        respuesta = self.client.get(reverse("account_login"))
+        for nombre in ["Discord", "GitHub", "GitLab", "Google"]:
+            self.assertContains(respuesta, f"Continuar con {nombre}")
+
+    def test_github_redirige_al_proveedor(self):
+        SocialApp.objects.create(
+            provider="github",
+            name="GitHub",
+            client_id="id-de-prueba",
+            secret="secreto-de-prueba",
+        )
+        respuesta = self.client.post(reverse("github_login"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(
+            respuesta["Location"].startswith("https://github.com/login/oauth/authorize")
+        )
+        self.assertIn("client_id=id-de-prueba", respuesta["Location"])
+        self.assertIn("github%2Flogin%2Fcallback", respuesta["Location"])
+
+    def test_google_pide_seleccionar_cuenta(self):
+        SocialApp.objects.create(
+            provider="google",
+            name="Google",
+            client_id="id-de-prueba",
+            secret="secreto-de-prueba",
+        )
+        respuesta = self.client.post(reverse("google_login"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("prompt=select_account", respuesta["Location"])
+
+    def test_menu_tiene_cuentas_conectadas(self):
+        usuario = get_user_model().objects.create_user(
+            username="ana", email="ana@ejemplo.mx", password="Clave-segura-2026"
+        )
+        self.client.force_login(usuario)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, reverse("socialaccount_connections"))
+        self.assertContains(respuesta, "Cuentas conectadas")

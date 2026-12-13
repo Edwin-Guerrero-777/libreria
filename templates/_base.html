@@ -40,6 +40,7 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="{% url 'account_change_password' %}">Cambiar contraseña</a></li>
+                <li><a class="dropdown-item" href="{% url 'socialaccount_connections' %}">Cuentas conectadas</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
                   <form action="{% url 'account_logout' %}" method="post">
