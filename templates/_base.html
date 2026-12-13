@@ -40,7 +40,7 @@
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li>
-                  <form action="{% url 'logout' %}" method="post">
+                  <form action="{% url 'account_logout' %}" method="post">
                     {% csrf_token %}
                     <button type="submit" class="dropdown-item">Cerrar sesión</button>
                   </form>
@@ -49,10 +49,10 @@
             </li>
           {% else %}
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a>
+              <a class="nav-link" href="{% url 'account_login' %}">Iniciar sesión</a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="{% url 'registro' %}">Registrarse</a>
+              <a class="nav-link" href="{% url 'account_signup' %}">Registrarse</a>
             </li>
           {% endif %}
         </ul>
@@ -60,6 +60,12 @@
     </div>
   </nav>
   <main class="container">
+    {% for mensaje in messages %}
+      <div class="alert alert-{{ mensaje.tags }} alert-dismissible fade show" role="alert">
+        {{ mensaje }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+      </div>
+    {% endfor %}
     {% block contenido %}
     {% endblock contenido %}
   </main>

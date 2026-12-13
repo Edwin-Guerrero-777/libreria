@@ -1,0 +1,11 @@
+{% load allauth %}
+{% if attrs.href %}
+  <a href="{{ attrs.href }}" class="btn btn-outline-primary">{% slot %}{% endslot %}</a>
+{% else %}
+  <button type="{{ attrs.type|default:'submit' }}" class="btn btn-primary"
+          {% if attrs.form %}form="{{ attrs.form }}"{% endif %}
+          {% if attrs.name %}name="{{ attrs.name }}"{% endif %}
+          {% if attrs.value %}value="{{ attrs.value }}"{% endif %}>
+    {% slot %}{% endslot %}
+  </button>
+{% endif %}

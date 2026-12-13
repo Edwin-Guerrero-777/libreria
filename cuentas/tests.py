@@ -4,9 +4,6 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import resolve, reverse
 
-from .forms import FormularioCreacionUsuario
-from .views import VistaRegistro
-
 
 class PruebasUsuarioPersonalizado(TestCase):
     def test_crear_usuario(self):
@@ -49,38 +46,64 @@ class PruebasUsuarioPersonalizado(TestCase):
 
 class PruebasRegistro(TestCase):
     def setUp(self):
-        url = reverse("registro")
+        url = reverse("account_signup")
         self.respuesta = self.client.get(url)
 
     def test_plantilla_registro(self):
         self.assertEqual(self.respuesta.status_code, 200)
-        self.assertTemplateUsed(self.respuesta, "registration/registro.html")
+        self.assertTemplateUsed(self.respuesta, "account/signup.html")
+        self.assertTemplateUsed(self.respuesta, "_base.html")
         self.assertContains(self.respuesta, "Registrarse")
         self.assertNotContains(self.respuesta, "Hola, ¿estás perdido?")
 
     def test_formulario_registro(self):
-        formulario = self.respuesta.context.get("form")
-        self.assertIsInstance(formulario, FormularioCreacionUsuario)
         self.assertContains(self.respuesta, "csrfmiddlewaretoken")
         self.assertContains(self.respuesta, "form-control")
+        self.assertContains(self.respuesta, 'name="email"')
+        self.assertNotContains(self.respuesta, 'name="username"')
 
-    def test_url_resuelve_vista_registro(self):
-        vista = resolve("/cuentas/registro/")
-        self.assertEqual(vista.func.view_class, VistaRegistro)
+    def test_url_registro(self):
+        vista = resolve("/cuentas/signup/")
+        self.assertEqual(vista.url_name, "account_signup")
 
     def test_registro_crea_usuario(self):
         respuesta = self.client.post(
-            reverse("registro"),
+            reverse("account_signup"),
             {
-                "username": "lectora",
                 "email": "lectora@ejemplo.mx",
                 "password1": "Clave-segura-2026",
                 "password2": "Clave-segura-2026",
             },
         )
-        self.assertRedirects(respuesta, reverse("login"))
-        usuario = get_user_model().objects.get(username="lectora")
-        self.assertEqual(usuario.email, "lectora@ejemplo.mx")
+        self.assertRedirects(respuesta, reverse("inicio"))
+        usuario = get_user_model().objects.get(email="lectora@ejemplo.mx")
+        self.assertEqual(usuario.username, "lectora")
+
+
+class PruebasIngreso(TestCase):
+    def setUp(self):
+        get_user_model().objects.create_user(
+            username="ana",
+            email="ana@ejemplo.mx",
+            password="Clave-segura-2026",
+        )
+
+    def test_ingreso_con_email(self):
+        respuesta = self.client.post(
+            reverse("account_login"),
+            {"login": "ana@ejemplo.mx", "password": "Clave-segura-2026"},
+        )
+        self.assertRedirects(respuesta, reverse("inicio"))
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, "ana@ejemplo.mx")
+
+    def test_ingreso_con_usuario_no_funciona(self):
+        respuesta = self.client.post(
+            reverse("account_login"),
+            {"login": "ana", "password": "Clave-segura-2026"},
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertFalse(respuesta.wsgi_request.user.is_authenticated)
 
 
 class PruebasSesion(TestCase):
@@ -95,23 +118,26 @@ class PruebasSesion(TestCase):
     def test_plantilla_login(self):
         respuesta = self.client.get("/cuentas/login/")
         self.assertEqual(respuesta.status_code, 200)
-        self.assertTemplateUsed(respuesta, "registration/login.html")
+        self.assertTemplateUsed(respuesta, "account/login.html")
 
     def test_login_redirige_a_inicio(self):
         respuesta = self.client.post(
-            reverse("login"),
-            {"username": "lector", "password": "Clave-segura-2026"},
+            reverse("account_login"),
+            {"login": "lector@ejemplo.mx", "password": "Clave-segura-2026"},
         )
         self.assertRedirects(respuesta, reverse("inicio"))
 
-    def test_logout_con_get_no_permitido(self):
+    def test_logout_con_get_muestra_confirmacion(self):
+        self.client.force_login(self.usuario)
         respuesta = self.client.get("/cuentas/logout/")
-        self.assertEqual(respuesta.status_code, 405)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, "account/logout.html")
 
     def test_logout_con_post_redirige_a_inicio(self):
         self.client.force_login(self.usuario)
-        respuesta = self.client.post(reverse("logout"))
+        respuesta = self.client.post(reverse("account_logout"))
         self.assertRedirects(respuesta, reverse("inicio"))
+        self.assertFalse(respuesta.wsgi_request.user.is_authenticated)
 
     def test_inicio_con_sesion_muestra_hola(self):
         self.client.force_login(self.usuario)
