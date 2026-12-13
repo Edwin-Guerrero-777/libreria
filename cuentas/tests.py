@@ -62,6 +62,7 @@ class PruebasRegistro(TestCase):
         formulario = self.respuesta.context.get("form")
         self.assertIsInstance(formulario, FormularioCreacionUsuario)
         self.assertContains(self.respuesta, "csrfmiddlewaretoken")
+        self.assertContains(self.respuesta, "form-control")
 
     def test_url_resuelve_vista_registro(self):
         vista = resolve("/cuentas/registro/")
