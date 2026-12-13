@@ -3,10 +3,14 @@
 
 {% block titulo %}Acerca de{% endblock titulo %}
 
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'paginas/css/acerca_de.css' %}">
+{% endblock estilos %}
+
 {% block contenido %}
   <h1>Acerca de</h1>
   <div class="d-flex align-items-center gap-4">
     <img src="{% static 'img/logo.svg' %}" alt="Logotipo de la Librería" width="120" height="120">
-    <p class="mb-0">Somos una librería en línea creada en la materia de Desarrollo Web Full Stack 2.</p>
+    <p class="mb-0 acerca-de-texto">Somos una librería en línea creada en la materia de Desarrollo Web Full Stack 2.</p>
   </div>
 {% endblock contenido %}
