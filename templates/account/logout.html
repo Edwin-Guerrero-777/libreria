@@ -1,0 +1,13 @@
+{% extends "allauth/layouts/base.html" %}
+
+{% block head_title %}Cerrar sesión{% endblock head_title %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Cerrar sesión</h1>
+  <p>¿Seguro que desea cerrar sesión?</p>
+  <form method="post" action="{% url 'account_logout' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Sí, cerrar sesión</button>
+    <a href="{% url 'inicio' %}" class="btn btn-link">Cancelar</a>
+  </form>
+{% endblock content %}

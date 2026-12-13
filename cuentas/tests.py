@@ -132,6 +132,8 @@ class PruebasSesion(TestCase):
         respuesta = self.client.get("/cuentas/logout/")
         self.assertEqual(respuesta.status_code, 200)
         self.assertTemplateUsed(respuesta, "account/logout.html")
+        self.assertContains(respuesta, "Sí, cerrar sesión")
+        self.assertContains(respuesta, "Cancelar")
 
     def test_logout_con_post_redirige_a_inicio(self):
         self.client.force_login(self.usuario)
@@ -147,3 +149,16 @@ class PruebasSesion(TestCase):
     def test_inicio_sin_sesion_no_muestra_hola(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertNotContains(respuesta, "Hola")
+
+    def test_menu_tiene_enlace_cambiar_contrasena(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("inicio"))
+        self.assertContains(respuesta, reverse("account_change_password"))
+        self.assertContains(respuesta, "Cambiar contraseña")
+
+    def test_cambiar_contrasena_usa_el_diseno_de_la_libreria(self):
+        self.client.force_login(self.usuario)
+        respuesta = self.client.get(reverse("account_change_password"))
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, "_base.html")
+        self.assertContains(respuesta, "form-control")
