@@ -105,3 +105,16 @@ y en HTML (`templates/account/email/`).
 
   - **Catálogo**: agregar, cambiar y ver libros.
   - **Moderación**: eliminar cualquier reseña (`libros.moderar_resenas`).
+
+## Búsquedas, órdenes y pagos
+
+- **Búsqueda** (`/libros/buscar/?q=`): busca en título y autor sin distinguir mayúsculas ni acentos (extensión `unaccent` de PostgreSQL, instalada por la migración `libros/0004_unaccent`), con 10 resultados por página y un precio máximo opcional (`&max=200`). Los enlaces de paginación conservan la búsqueda.
+- **Compras** con Stripe Checkout en modo de prueba: la orden guarda el precio de la base de datos, nunca el del formulario, y se marca como pagada solo cuando llega el webhook `checkout.session.completed` con firma válida. "Mis compras" (`/ordenes/`) muestra solo las órdenes del usuario. Si el libro ya está pagado se muestra "Ya lo compraste", y al pagarse se envía un correo de confirmación.
+
+### Configurar Stripe (desarrollo)
+
+1. Crea una cuenta en dashboard.stripe.com y trabaja en el entorno de prueba (sandbox).
+2. Copia la clave secreta (`sk_test_...`, en Desarrolladores → Claves de API) en `.env` como `STRIPE_SECRET_KEY`. Nunca la subas a Git.
+3. Obtén el secreto del webhook y guárdalo en `.env` como `STRIPE_WEBHOOK_SECRET`: `docker compose run --rm stripe listen --print-secret`
+4. Ejecuta `docker compose up -d`. El servicio `stripe` reenvía los eventos a `web:8000/ordenes/webhook/`.
+5. Tarjetas de prueba (cualquier fecha futura y CVC): `4242 4242 4242 4242` (aprobada) y `4000 0000 0000 0002` (rechazada).
