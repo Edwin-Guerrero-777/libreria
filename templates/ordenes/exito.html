@@ -1,0 +1,13 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Gracias por tu compra{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="h3">¡Gracias por tu compra!</h1>
+  {% if orden.estado == "pagada" %}
+    <p>Recibimos tu pago de <strong>${{ orden.precio }}</strong> por <strong>{{ orden.libro.titulo }}</strong>.</p>
+  {% else %}
+    <p>Estamos confirmando tu pago con el banco. En unos segundos aparecerá como pagado en <a href="{% url 'mis_ordenes' %}">Mis compras</a>.</p>
+  {% endif %}
+  <a href="{% url 'lista_libros' %}" class="btn btn-outline-primary">Seguir comprando</a>
+{% endblock contenido %}

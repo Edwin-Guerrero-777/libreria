@@ -28,7 +28,9 @@ class VistaListaLibros(ListView):
 
     def get_queryset(self):
         # Una sola consulta: el promedio de cada libro se calcula en la base.
-        return Libro.objects.annotate(promedio=Avg("resenas__calificacion"))
+        return Libro.objects.annotate(
+            promedio=Avg("resenas__calificacion")
+        ).order_by("titulo")
 
 
 class VistaDetalleLibro(DetailView):
@@ -43,6 +45,12 @@ class VistaDetalleLibro(DetailView):
             and self.object.resenas.filter(autor=self.request.user).exists()
         )
         context["form"] = FormularioResena()
+        context["ya_compro"] = (
+            self.request.user.is_authenticated
+            and self.object.ordenes.filter(
+                comprador=self.request.user, estado="pagada"
+            ).exists()
+        )
         return context
 
 
@@ -142,7 +150,7 @@ class VistaBusqueda(ListView):
         libros = Libro.objects.filter(
             Q(titulo__unaccent__icontains=self.consulta)
             | Q(autor__unaccent__icontains=self.consulta)
-        ).annotate(promedio=Avg("resenas__calificacion"))
+        ).annotate(promedio=Avg("resenas__calificacion")).order_by("titulo")
         if self.maximo is not None:
             libros = libros.filter(precio__lte=self.maximo)
         return libros

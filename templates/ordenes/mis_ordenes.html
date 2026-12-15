@@ -1,0 +1,30 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Mis compras{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="mb-4">Mis compras</h1>
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Libro</th><th>Fecha</th><th class="text-end">Precio</th><th>Estado</th></tr>
+    </thead>
+    <tbody>
+      {% for orden in ordenes %}
+        <tr>
+          <td><a href="{{ orden.libro.get_absolute_url }}">{{ orden.libro.titulo }}</a></td>
+          <td>{{ orden.creada|date:"d/m/Y H:i" }}</td>
+          <td class="text-end">${{ orden.precio }}</td>
+          <td>
+            {% if orden.estado == "pagada" %}
+              <span class="badge text-bg-success">Pagada</span>
+            {% else %}
+              <span class="badge text-bg-secondary">Pendiente</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">Todavía no has comprado ningún libro.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock contenido %}

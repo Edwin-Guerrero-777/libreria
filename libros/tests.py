@@ -461,3 +461,14 @@ class PruebasBusqueda(TestCase):
             Libro.objects.create(titulo=f"Cuento {n:02d}", autor="Varios", precio="100.00")
         respuesta = self.buscar("cuento", max="150")
         self.assertContains(respuesta, "?q=cuento&amp;max=150.00&amp;page=2")
+
+
+
+class PruebasOrdenAlfabetico(TestCase):
+    def test_la_lista_y_la_busqueda_salen_ordenadas_por_titulo(self):
+        for titulo in ["Zorro", "Aura", "Mar"]:
+            Libro.objects.create(titulo=titulo, autor="Autor", precio="10.00")
+        lista = self.client.get(reverse("lista_libros")).context["libros"]
+        self.assertEqual([libro.titulo for libro in lista], ["Aura", "Mar", "Zorro"])
+        busqueda = self.client.get(reverse("busqueda"), {"q": "autor"}).context["libros"]
+        self.assertEqual([libro.titulo for libro in busqueda], ["Aura", "Mar", "Zorro"])
