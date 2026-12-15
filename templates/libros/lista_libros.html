@@ -1,0 +1,29 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Libros{% endblock titulo %}
+
+{% block contenido %}
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">Libros</h1>
+  </div>
+  <div class="list-group">
+    {% for libro in libros %}
+      <a href="{{ libro.get_absolute_url }}"
+         class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+        <span>
+          <strong>{{ libro.titulo }}</strong><br>
+          <small class="text-body-secondary">{{ libro.autor }}</small>
+        </span>
+        <span class="text-end">
+          {% if libro.promedio %}
+            <span class="text-warning">★</span> {{ libro.promedio|floatformat:"1u" }}
+            <span class="mx-1">·</span>
+          {% endif %}
+          ${{ libro.precio }}
+        </span>
+      </a>
+    {% empty %}
+      <p>Todavía no hay libros.</p>
+    {% endfor %}
+  </div>
+{% endblock contenido %}

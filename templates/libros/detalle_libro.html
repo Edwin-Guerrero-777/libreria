@@ -1,0 +1,44 @@
+{% extends "_base.html" %}
+{% load crispy_forms_tags %}
+
+{% block titulo %}{{ libro.titulo }}{% endblock titulo %}
+
+{% block contenido %}
+  <h1>{{ libro.titulo }}</h1>
+  <p class="lead mb-1">{{ libro.autor }}</p>
+  <p class="fs-5">${{ libro.precio }}</p>
+
+  <h2 class="h4 mt-5">Reseñas</h2>
+  {% with promedio=libro.calificacion_promedio %}
+    {% if promedio %}
+      <p>Calificación promedio: <strong>{{ promedio|floatformat:"1u" }}</strong> de 5
+         ({{ libro.resenas.count }} reseña{{ libro.resenas.count|pluralize }})</p>
+    {% endif %}
+  {% endwith %}
+
+  {% for resena in libro.resenas.all %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <p class="mb-1 text-warning">{{ resena.get_calificacion_display }}</p>
+        <p class="mb-1">{{ resena.comentario }}</p>
+        <small class="text-body-secondary">{{ resena.autor.username }} · {{ resena.fecha|date:"d/m/Y" }}</small>
+        {% if resena.autor == user %}
+          <a href="{% url 'editar_resena' resena.pk %}" class="btn btn-sm btn-outline-secondary float-end">Editar</a>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p>Este libro todavía no tiene reseñas.</p>
+  {% endfor %}
+
+  {% if not user.is_authenticated %}
+    <p><a href="{% url 'account_login' %}?next={{ request.path }}">Inicia sesión</a> para escribir una reseña.</p>
+  {% elif not ya_reseno %}
+    <h3 class="h5 mt-4">Escribe tu reseña</h3>
+    <form method="post" action="{% url 'nueva_resena' libro.pk %}">
+      {% csrf_token %}
+      {{ form|crispy }}
+      <button type="submit" class="btn btn-primary">Publicar reseña</button>
+    </form>
+  {% endif %}
+{% endblock contenido %}
