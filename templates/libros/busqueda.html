@@ -1,0 +1,45 @@
+{% extends "_base.html" %}
+
+{% block titulo %}Buscar: {{ consulta }}{% endblock titulo %}
+
+{% block contenido %}
+  <h1 class="h3 mb-3">Buscar libros</h1>
+  <form method="get" action="{% url 'busqueda' %}" class="row g-2 mb-4">
+    <div class="col-12 col-md">
+      <input class="form-control" type="search" name="q" value="{{ consulta }}"
+             placeholder="Título o autor" aria-label="Título o autor">
+    </div>
+    <div class="col-8 col-md-3">
+      <input class="form-control" type="number" name="max" value="{{ maximo_texto }}"
+             min="0" step="0.01" placeholder="Precio máximo" aria-label="Precio máximo">
+    </div>
+    <div class="col-4 col-md-auto">
+      <button type="submit" class="btn btn-primary w-100">Buscar</button>
+    </div>
+  </form>
+  {% if consulta %}
+    <p class="text-body-secondary">Resultados para «{{ consulta }}»{% if maximo_texto %} con precio máximo de ${{ maximo_texto }}{% endif %}</p>
+    <div class="list-group">
+      {% for libro in libros %}
+        {% include "libros/_libro.html" %}
+      {% empty %}
+        <p>No encontramos libros con «{{ consulta }}» en el título o el autor.</p>
+      {% endfor %}
+    </div>
+    {% if is_paginated %}
+      <nav aria-label="Páginas de resultados" class="mt-4">
+        <ul class="pagination justify-content-center">
+          {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?{{ parametros }}&amp;page={{ page_obj.previous_page_number }}">Anterior</a></li>
+          {% endif %}
+          <li class="page-item disabled"><span class="page-link">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span></li>
+          {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?{{ parametros }}&amp;page={{ page_obj.next_page_number }}">Siguiente</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    {% endif %}
+  {% else %}
+    <p>Escribe parte del título o del autor en el buscador.</p>
+  {% endif %}
+{% endblock contenido %}

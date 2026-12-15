@@ -26,7 +26,7 @@
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="menu">
-        <ul class="navbar-nav me-auto">
+        <ul class="navbar-nav me-auto text-nowrap">
           <li class="nav-item">
             <a class="nav-link" href="{% url 'lista_libros' %}">Libros</a>
           </li>
@@ -34,7 +34,11 @@
             <a class="nav-link" href="{% url 'acerca_de' %}">Acerca de</a>
           </li>
         </ul>
-        <ul class="navbar-nav">
+        <form class="d-flex me-md-3 my-2 my-md-0" role="search" action="{% url 'busqueda' %}" method="get">
+          <input class="form-control" type="search" name="q" value="{{ request.GET.q }}"
+                 placeholder="Título o autor" aria-label="Buscar libros">
+        </form>
+        <ul class="navbar-nav text-nowrap">
           {% if user.is_authenticated %}
             <li class="nav-item dropdown">
               <a class="nav-link dropdown-toggle" href="#" role="button"

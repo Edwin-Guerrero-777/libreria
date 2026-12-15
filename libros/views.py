@@ -1,11 +1,14 @@
+from decimal import Decimal, InvalidOperation
+
 from django.contrib.auth.mixins import (
     LoginRequiredMixin,
     PermissionRequiredMixin,
     UserPassesTestMixin,
 )
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Avg
+from django.db.models import Avg, Q
 from django.shortcuts import get_object_or_404
+from django.utils.http import urlencode
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -110,3 +113,46 @@ class VistaEliminarResena(
 
     def get_success_url(self):
         return self.object.libro.get_absolute_url()
+
+
+MAXIMO_PRECIO = Decimal("9999.99")  # lo más que cabe en el campo precio
+
+
+class VistaBusqueda(ListView):
+    context_object_name = "libros"
+    template_name = "libros/busqueda.html"
+    paginate_by = 10
+
+    def leer_maximo(self):
+        """El precio de ?max=, o None si falta o no es un número válido."""
+        texto = self.request.GET.get("max", "").strip()
+        try:
+            valor = Decimal(texto)
+        except InvalidOperation:
+            return None
+        if not valor.is_finite() or valor < 0:
+            return None
+        return min(valor, MAXIMO_PRECIO).quantize(Decimal("0.01"))
+
+    def get_queryset(self):
+        self.consulta = self.request.GET.get("q", "").strip()
+        self.maximo = self.leer_maximo()
+        if not self.consulta:
+            return Libro.objects.none()
+        libros = Libro.objects.filter(
+            Q(titulo__unaccent__icontains=self.consulta)
+            | Q(autor__unaccent__icontains=self.consulta)
+        ).annotate(promedio=Avg("resenas__calificacion"))
+        if self.maximo is not None:
+            libros = libros.filter(precio__lte=self.maximo)
+        return libros
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        maximo_texto = "" if self.maximo is None else str(self.maximo)
+        parametros = {"q": self.consulta, "max": maximo_texto}
+        context["consulta"] = self.consulta
+        context["maximo_texto"] = maximo_texto
+        # Para que los enlaces de paginación conserven la búsqueda.
+        context["parametros"] = urlencode({k: v for k, v in parametros.items() if v})
+        return context

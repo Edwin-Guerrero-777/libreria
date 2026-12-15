@@ -395,3 +395,69 @@ class PruebasCrearGrupos(TestCase):
         self.client.force_login(pedro)
         self.assertEqual(self.client.get(reverse("nuevo_libro")).status_code, 200)
         self.assertFalse(pedro.has_perm("libros.moderar_resenas"))
+
+
+
+class PruebasBusqueda(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Libro.objects.create(titulo="Pedro Páramo", autor="Juan Rulfo", precio="189.00")
+        Libro.objects.create(titulo="Aura", autor="Carlos Fuentes", precio="159.00")
+        cls.url = reverse("busqueda")
+
+    def buscar(self, consulta, **extra):
+        return self.client.get(self.url, {"q": consulta, **extra})
+
+    def test_por_titulo_sin_acentos_ni_mayusculas(self):
+        respuesta = self.buscar("PARAMO")
+        self.assertContains(respuesta, "Pedro Páramo")
+        self.assertNotContains(respuesta, "Aura")
+
+    def test_por_autor(self):
+        respuesta = self.buscar("fuentes")
+        self.assertContains(respuesta, "Aura")
+        self.assertNotContains(respuesta, "Pedro Páramo")
+
+    def test_sin_resultados(self):
+        respuesta = self.buscar("Cervantes")
+        self.assertContains(respuesta, "No encontramos libros con «Cervantes»")
+
+    def test_consulta_vacia(self):
+        respuesta = self.buscar("   ")
+        self.assertContains(respuesta, "Escribe parte del título o del autor")
+        self.assertEqual(len(respuesta.context["libros"]), 0)
+
+    def test_la_consulta_se_escapa(self):
+        respuesta = self.buscar("<b>hola</b>")
+        self.assertContains(respuesta, "&lt;b&gt;hola&lt;/b&gt;")
+        self.assertNotContains(respuesta, "<b>hola</b>")
+
+    def test_precio_maximo(self):
+        respuesta = self.buscar("a", max="170")
+        self.assertContains(respuesta, "Aura")
+        self.assertNotContains(respuesta, "Pedro Páramo")
+        self.assertContains(respuesta, "con precio máximo de $170.00")
+
+    def test_precio_maximo_invalido_se_ignora(self):
+        for valor in ["abc", "-5", "NaN", "99999", "1e999"]:
+            with self.subTest(max=valor):
+                respuesta = self.buscar("a", max=valor)
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertContains(respuesta, "Aura")
+                self.assertContains(respuesta, "Pedro Páramo")
+
+    def test_pagina_los_resultados_y_conserva_la_consulta(self):
+        for n in range(12):
+            Libro.objects.create(titulo=f"Cuento {n:02d}", autor="Varios", precio="100.00")
+        primera = self.buscar("cuento")
+        self.assertEqual(len(primera.context["libros"]), 10)
+        self.assertContains(primera, "?q=cuento&amp;page=2")
+        segunda = self.buscar("cuento", page=2)
+        self.assertEqual(len(segunda.context["libros"]), 2)
+        self.assertContains(segunda, "?q=cuento&amp;page=1")
+
+    def test_los_enlaces_de_pagina_conservan_el_precio_maximo(self):
+        for n in range(12):
+            Libro.objects.create(titulo=f"Cuento {n:02d}", autor="Varios", precio="100.00")
+        respuesta = self.buscar("cuento", max="150")
+        self.assertContains(respuesta, "?q=cuento&amp;max=150.00&amp;page=2")
