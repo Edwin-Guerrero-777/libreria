@@ -1,0 +1,74 @@
+# Librería
+
+Proyecto de Django para el curso Desarrollo Web FullStack 2.
+Corre con Docker Compose (Django + PostgreSQL) e incluye registro con correo
+y con cuentas de GitHub, Google, Discord y GitLab (django-allauth).
+
+## Requisitos
+
+- Git
+- Docker con Docker Compose
+
+## Cómo arrancar el proyecto
+
+1. Clona el repositorio y entra a la carpeta:
+
+        git clone https://github.com/Edwin-Guerrero-777/libreria.git libreria
+        cd libreria
+
+2. Copia el archivo de ejemplo. El archivo `.env` nunca se sube a Git:
+
+        cp .env.ejemplo .env
+
+3. Genera una clave secreta y pégala en `.env`, después de `SECRET_KEY=`:
+
+        python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+
+4. (Opcional) Si quieres el ingreso con redes sociales, llena en `.env` el
+   `CLIENT_ID` y el `SECRET` de cada proveedor. La URL de callback de cada uno es
+   `http://127.0.0.1:PUERTO/cuentas/PROVEEDOR/login/callback/`
+   (por ejemplo, `.../cuentas/github/login/callback/`). Si un proveedor no tiene
+   `CLIENT_ID`, su botón no aparece.
+
+5. Construye y levanta los contenedores:
+
+        docker compose up -d --build
+
+6. Crea las tablas y un superusuario:
+
+        docker compose exec web python manage.py migrate
+        docker compose exec web python manage.py createsuperuser
+
+7. Abre `http://127.0.0.1:8000` (o el puerto que hayas puesto en `PUERTO`).
+   Usa `127.0.0.1`, no `localhost`, para que coincidan las URLs de callback.
+
+## Variables de entorno
+
+| Variable | Para qué sirve |
+|---|---|
+| `DEBUG` | `True` en desarrollo. Si no existe, vale `False`. |
+| `SECRET_KEY` | Clave secreta de Django. No tiene valor por defecto. |
+| `DATABASE_URL` | Conexión a PostgreSQL en una sola URL. |
+| `POSTGRES_PASSWORD` | Contraseña con la que se crea la base la primera vez. |
+| `PUERTO` | Puerto de tu computadora donde se publica la web. |
+| `*_CLIENT_ID` / `*_SECRET` | Llaves de cada proveedor social. |
+
+## Cambiar el puerto
+
+El puerto publicado es la variable `PUERTO`; si no está definida vale `8000`.
+Por ejemplo, para usar el 8001, escribe `PUERTO=8001` en `.env` y aplica el cambio:
+
+    docker compose up -d
+
+Cada vez que cambies `.env` hay que ejecutar `docker compose up -d`.
+
+## Pruebas
+
+    docker compose exec web python manage.py test
+
+## Seguridad
+
+- `.env` está en `.gitignore` y en `.dockerignore`: no llega al repositorio
+  ni a la imagen.
+- Si un secreto se sube por error, hay que cambiarlo en el proveedor;
+  borrarlo del último commit no basta.

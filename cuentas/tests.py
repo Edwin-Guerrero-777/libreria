@@ -2,7 +2,7 @@ import datetime
 
 from allauth.socialaccount.models import SocialApp
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import resolve, reverse
 
 
@@ -165,6 +165,7 @@ class PruebasSesion(TestCase):
         self.assertContains(respuesta, "form-control")
 
 
+@override_settings(SOCIALACCOUNT_PROVIDERS={})
 class PruebasRedesSociales(TestCase):
     proveedores = ["discord", "github", "gitlab", "google"]
 
@@ -199,13 +200,17 @@ class PruebasRedesSociales(TestCase):
         self.assertIn("client_id=id-de-prueba", respuesta["Location"])
         self.assertIn("github%2Flogin%2Fcallback", respuesta["Location"])
 
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            "google": {
+                "APPS": [
+                    {"client_id": "id-de-prueba", "secret": "secreto-de-prueba"}
+                ],
+                "AUTH_PARAMS": {"prompt": "select_account"},
+            }
+        }
+    )
     def test_google_pide_seleccionar_cuenta(self):
-        SocialApp.objects.create(
-            provider="google",
-            name="Google",
-            client_id="id-de-prueba",
-            secret="secreto-de-prueba",
-        )
         respuesta = self.client.post(reverse("google_login"))
         self.assertEqual(respuesta.status_code, 302)
         self.assertIn("prompt=select_account", respuesta["Location"])

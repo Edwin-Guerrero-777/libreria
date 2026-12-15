@@ -5,7 +5,8 @@ services:
     volumes:
       - .:/code
     ports:
-      - 8001:8000
+      - ${PUERTO:-8000}:8000
+    env_file: .env
     depends_on:
       - db
   db:
@@ -13,7 +14,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     environment:
-      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 
 volumes:
   postgres_data:
