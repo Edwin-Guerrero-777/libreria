@@ -72,3 +72,25 @@ Cada vez que cambies `.env` hay que ejecutar `docker compose up -d`.
   ni a la imagen.
 - Si un secreto se sube por error, hay que cambiarlo en el proveedor;
   borrarlo del último commit no basta.
+
+## Correos
+
+Al registrarse, el usuario debe confirmar su correo antes de entrar. Hay correos
+de confirmación, de reinicio de contraseña y de aviso de cambio, todos en texto
+y en HTML (`templates/account/email/`).
+
+- Sin configurar nada, los correos salen por la consola:
+  `docker compose logs web`.
+- Para enviarlos de verdad con OCI Email Delivery, agrega a `.env` las variables
+  `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_SSL`, `EMAIL_HOST_USER`,
+  `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL` (hay un ejemplo comentado en
+  `.env.ejemplo`) y aplica con `docker compose up -d`.
+- La contraseña SMTP va entre comillas simples en `.env`, porque Docker Compose
+  interpreta el `$`.
+- Prueba la configuración con:
+
+        docker compose exec web python manage.py sendtestemail tu-correo@ejemplo.com
+
+- Los usuarios que ya existían antes de exigir la confirmación deben marcar su
+  correo como verificado desde el admin (Cuentas › Direcciones de correo
+  electrónico).
