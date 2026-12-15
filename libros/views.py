@@ -68,3 +68,12 @@ class VistaEditarResena(
     def test_func(self):
         # Solo el autor puede editar su reseña.
         return self.get_object().autor == self.request.user
+
+
+class VistaNuevoLibro(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+    model = Libro
+    fields = ["titulo", "autor", "precio", "portada"]
+    template_name = "libros/nuevo_libro.html"
+
+    def test_func(self):
+        return self.request.user.is_staff

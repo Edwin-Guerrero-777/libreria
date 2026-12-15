@@ -1,9 +1,19 @@
 import uuid
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Avg
+from django.templatetags.static import static
 from django.urls import reverse
+
+
+TAMANO_MAXIMO_PORTADA = 2 * 1024 * 1024  # 2 MB
+
+
+def validar_tamano_portada(archivo):
+    if archivo.size > TAMANO_MAXIMO_PORTADA:
+        raise ValidationError("La portada no puede pesar más de 2 MB.")
 
 
 class Libro(models.Model):
@@ -11,6 +21,9 @@ class Libro(models.Model):
     titulo = models.CharField("título", max_length=200)
     autor = models.CharField(max_length=200)
     precio = models.DecimalField(max_digits=6, decimal_places=2)
+    portada = models.ImageField(
+        upload_to="portadas/", blank=True, validators=[validar_tamano_portada]
+    )
 
     class Meta:
         ordering = ["titulo"]
@@ -20,6 +33,13 @@ class Libro(models.Model):
 
     def get_absolute_url(self):
         return reverse("detalle_libro", args=[str(self.id)])
+
+    @property
+    def portada_url(self):
+        """La portada del libro o una imagen genérica si no tiene."""
+        if self.portada:
+            return self.portada.url
+        return static("img/sin-portada.svg")
 
     def calificacion_promedio(self):
         return self.resenas.aggregate(Avg("calificacion"))["calificacion__avg"]

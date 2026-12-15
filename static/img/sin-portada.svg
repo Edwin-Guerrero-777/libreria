@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600" role="img" aria-label="Libro sin portada">
+  <rect width="400" height="600" fill="#f3e9dc"/>
+  <rect x="40" y="40" width="320" height="520" rx="10" fill="#7a3e12"/>
+  <rect x="62" y="40" width="10" height="520" fill="#5e2f0d"/>
+  <rect x="110" y="150" width="200" height="14" rx="7" fill="#e8d3b9"/>
+  <rect x="130" y="185" width="160" height="14" rx="7" fill="#e8d3b9"/>
+  <text x="210" y="360" text-anchor="middle" font-family="sans-serif" font-size="30" fill="#f3e9dc">Sin portada</text>
+</svg>
