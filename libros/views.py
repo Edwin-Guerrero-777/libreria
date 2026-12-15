@@ -1,8 +1,18 @@
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin,
+    PermissionRequiredMixin,
+    UserPassesTestMixin,
+)
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Avg
 from django.shortcuts import get_object_or_404
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView,
+    DeleteView,
+    DetailView,
+    ListView,
+    UpdateView,
+)
 
 from .forms import FormularioResena
 from .models import Libro, Resena
@@ -31,6 +41,21 @@ class VistaDetalleLibro(DetailView):
         )
         context["form"] = FormularioResena()
         return context
+
+
+class VistaNuevoLibro(PermissionRequiredMixin, CreateView):
+    model = Libro
+    fields = ["titulo", "autor", "precio", "portada"]
+    template_name = "libros/nuevo_libro.html"
+    permission_required = "libros.add_libro"
+
+
+class VistaEditarLibro(PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    model = Libro
+    fields = ["titulo", "autor", "precio", "portada"]
+    template_name = "libros/editar_libro.html"
+    permission_required = "libros.change_libro"
+    success_message = "Se actualizó el libro."
 
 
 class VistaNuevaResena(LoginRequiredMixin, CreateView):
@@ -66,14 +91,22 @@ class VistaEditarResena(
     success_message = "Se actualizó la reseña."
 
     def test_func(self):
-        # Solo el autor puede editar su reseña.
+        # Solo el autor puede editar su reseña; moderar es solo eliminar.
         return self.get_object().autor == self.request.user
 
 
-class VistaNuevoLibro(LoginRequiredMixin, UserPassesTestMixin, CreateView):
-    model = Libro
-    fields = ["titulo", "autor", "precio", "portada"]
-    template_name = "libros/nuevo_libro.html"
+class VistaEliminarResena(
+    LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, DeleteView
+):
+    model = Resena
+    template_name = "libros/eliminar_resena.html"
+    success_message = "Se eliminó la reseña."
 
     def test_func(self):
-        return self.request.user.is_staff
+        usuario = self.request.user
+        return self.get_object().autor == usuario or usuario.has_perm(
+            "libros.moderar_resenas"
+        )
+
+    def get_success_url(self):
+        return self.object.libro.get_absolute_url()

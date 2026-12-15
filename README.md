@@ -94,3 +94,14 @@ y en HTML (`templates/account/email/`).
 - Los usuarios que ya existían antes de exigir la confirmación deben marcar su
   correo como verificado desde el admin (Cuentas › Direcciones de correo
   electrónico).
+
+## Libros, portadas y permisos
+
+- Catálogo de libros en `/libros/`; cada libro y cada reseña usan un identificador UUID o numérico, y un lector solo puede escribir una reseña por libro.
+- Las portadas se suben a `media/` (fuera de git y de Docker) y no pueden pasar de 2 MB.
+- Los permisos viven en grupos, que son datos y no viajan con `git push`. Después de `migrate`, créalos con:
+
+        docker compose exec web python manage.py crear_grupos
+
+  - **Catálogo**: agregar, cambiar y ver libros.
+  - **Moderación**: eliminar cualquier reseña (`libros.moderar_resenas`).

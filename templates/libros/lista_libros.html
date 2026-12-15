@@ -5,7 +5,7 @@
 {% block contenido %}
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="mb-0">Libros</h1>
-    {% if user.is_staff %}
+    {% if perms.libros.add_libro %}
       <a href="{% url 'nuevo_libro' %}" class="btn btn-primary">Agregar libro</a>
     {% endif %}
   </div>

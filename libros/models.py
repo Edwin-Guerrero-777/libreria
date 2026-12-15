@@ -60,6 +60,7 @@ class Resena(models.Model):
         ordering = ["-fecha"]
         verbose_name = "reseña"
         verbose_name_plural = "reseñas"
+        permissions = [("moderar_resenas", "Puede moderar reseñas")]
         constraints = [
             models.UniqueConstraint(
                 fields=["libro", "autor"], name="una_resena_por_lector"
